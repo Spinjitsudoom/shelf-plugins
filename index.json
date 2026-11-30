@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "plugins": [
+    {
+      "id": "discord-channel",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "toolkit": ">=1.0, <2",
+          "url": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/zips/discord-channel-1.0.0.zip",
+          "sha256": "846bca0e394ef4fe8ab30613daf1f0e3e8df324840e7579ba2e35f8ec3a18b08",
+          "size": 45099,
+          "published": "2026-11-30"
+        }
+      ],
+      "name": "Post to my Discord channel",
+      "author": "Spinjitsudoom",
+      "summary": "Posts each song you play to a Discord channel of yours.",
+      "what_it_uses": "The title, artist and album of each song you play, sent to the Discord webhook you give it.",
+      "homepage": "",
+      "tags": [
+        "sharing",
+        "discord"
+      ],
+      "settings": [
+        "Your channel's webhook address",
+        "Say which album"
+      ],
+      "server_settings": [],
+      "icon": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/icons/discord-channel-1.0.0.png",
+      "author_avatar": "https://github.com/Spinjitsudoom.png",
+      "official": true
+    },
+    {
+      "id": "lyrics-ovh",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "toolkit": ">=1.0, <2",
+          "url": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/zips/lyrics-ovh-1.0.0.zip",
+          "sha256": "9691390072ca2ca62585677a21d690562f7609c9bc500beb16a3a7ad81f4c681",
+          "size": 45887,
+          "published": "2026-11-30"
+        }
+      ],
+      "name": "Lyrics from lyrics.ovh",
+      "author": "Spinjitsudoom",
+      "summary": "Looks up lyrics on lyrics.ovh for songs Shelf has none for. On for everyone once the admin turns it on.",
+      "what_it_uses": "The artist and title of songs without lyrics, sent to lyrics.ovh.",
+      "homepage": "",
+      "tags": [
+        "lyrics"
+      ],
+      "settings": [],
+      "server_settings": [
+        "Look lyrics up on lyrics.ovh"
+      ],
+      "icon": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/icons/lyrics-ovh-1.0.0.png",
+      "author_avatar": "https://github.com/Spinjitsudoom.png",
+      "official": true
+    },
+    {
+      "id": "midnight",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "toolkit": ">=1.0, <2",
+          "url": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/zips/midnight-1.0.0.zip",
+          "sha256": "414ddff01d70dc04a0416a817530ac5ea3f4b7ac903c09681c75222cdc14b92d",
+          "size": 63778,
+          "published": "2026-11-30"
+        }
+      ],
+      "name": "Midnight theme",
+      "author": "Spinjitsudoom",
+      "summary": "Deep blue-black with a violet accent (and a soft lavender light version). Pick it in Settings, Display.",
+      "what_it_uses": "Nothing: it only changes colours.",
+      "homepage": "",
+      "tags": [
+        "theme"
+      ],
+      "settings": [],
+      "server_settings": [],
+      "icon": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/icons/midnight-1.0.0.png",
+      "author_avatar": "https://github.com/Spinjitsudoom.png",
+      "official": true
+    },
+    {
+      "id": "song-of-the-day",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "toolkit": ">=1.0, <2",
+          "url": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/zips/song-of-the-day-1.0.0.zip",
+          "sha256": "cc8646c478d5296c4942b82fdac58657c33e0ee164c52049d971d90d3ac64b40",
+          "size": 64658,
+          "published": "2026-11-30"
+        }
+      ],
+      "name": "Song of the Day",
+      "author": "Spinjitsudoom",
+      "summary": "A song from your shelf you haven't heard in a while, on Home. A new one every day.",
+      "what_it_uses": "The songs you've played lately, to pick one you haven't.",
+      "homepage": "",
+      "tags": [
+        "home"
+      ],
+      "settings": [
+        "Don't pick songs I played in the last"
+      ],
+      "server_settings": [],
+      "icon": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/icons/song-of-the-day-1.0.0.png",
+      "author_avatar": "https://github.com/Spinjitsudoom.png",
+      "official": true
+    }
+  ]
+}
