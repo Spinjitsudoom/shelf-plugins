@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Flip Side</title>
+<style>
+  /* Played over Shelf's own album or playlist screen: everything not drawn here shows Shelf. */
+  @font-face { font-family: "FlipTitle"; src: url("title.woff2") format("woff2"), local("ITC Benguiat"), local("Benguiat"); font-display: swap; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color: #f2e9e9;
+               font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  #all { position: fixed; inset: 0; transition: opacity .6s ease; }
+  #all.out { opacity: 0; }
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  .rot { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  .bg { position: absolute; inset: 0; opacity: 0; transition: background 1.2s; }
+  #dark { position: absolute; inset: 0; background: #000; opacity: 0; }
+  svg.layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #trees { opacity: 0; transition: opacity .8s; }
+  #trees path { transition: fill 1.2s; }
+  #spores { position: fixed; inset: 0; opacity: 0; transition: opacity 2s; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; }
+
+  .w-storm .bg { background: radial-gradient(120% 80% at 50% 0%, #1a2238 0%, #070a12 60%, #030407 100%); }
+  .w-storm #trees path { fill: #020306; }
+  .w-upside .bg { background: radial-gradient(120% 80% at 50% 100%, #3a0509 0%, #14020a 55%, #050103 100%); }
+  .w-upside #trees path { fill: #070102; }
+  .w-upside #trees { filter: drop-shadow(0 0 6px rgba(255,30,40,.55)); }
+
+  /* the title card */
+  #card { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+          padding: 24px; opacity: 0; text-align: center; }
+  .kicker { font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: #ff8a8a; opacity: .85; }
+  .logo { font-family: "FlipTitle", Georgia, "Times New Roman", serif; font-weight: 700; text-transform: uppercase;
+          line-height: 1.05; margin: 10px 0 6px; letter-spacing: .03em; max-width: 92vw;
+          color: transparent; -webkit-text-stroke: 1.4px #ff3a3a;
+          text-shadow: 0 0 6px rgba(255,40,40,.85), 0 0 24px rgba(200,0,0,.7); }
+  .logo .big { font-size: 1.38em; vertical-align: -0.12em; }
+  .logo .mid { border-top: 2px solid #ff3a3a; border-bottom: 2px solid #ff3a3a; padding: 0 .06em;
+               box-decoration-break: clone; -webkit-box-decoration-break: clone;
+               box-shadow: 0 -6px 10px -8px rgba(255,40,40,.9), 0 6px 10px -8px rgba(255,40,40,.9); }
+  .sub { opacity: .85; text-shadow: 0 1px 4px #000; }
+
+  .spore { position: absolute; border-radius: 50%; background: rgba(255,225,225,.75);
+           box-shadow: 0 0 4px rgba(255,180,180,.8); animation: drift linear infinite; }
+  @keyframes drift {
+    from { transform: translate(0, 0); opacity: 0; }
+    15% { opacity: .9; } 85% { opacity: .9; }
+    to { transform: translate(var(--dx), -160px); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spore { animation: none; } }
+</style>
+</head>
+<body>
+<div id="all">
+  <div id="stage">
+    <div class="rot" id="rot">
+      <div class="bg" id="bg"></div>
+      <div id="dark"></div>
+      <svg class="layer" id="trees"><path/></svg>
+      <svg class="layer" id="bolts"></svg>
+    </div>
+  </div>
+  <div id="spores"></div>
+  <div id="flash"></div>
+  <div id="card"></div>
+</div>
+
+<script type="module">
+import { BLUE, RED, calm, el, logo, createEffects } from "./effects.js";
+
+// The overlay plays once over Shelf's screen, then fades away and tells Shelf it's done.
+// Taps go through it to Shelf, so it has nothing to press: Shelf's ✕ ends it early.
+const API = "/api/plugins/flip-side";
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), rot = $("rot"), bg = $("bg"), card = $("card");
+const fx = createEffects({ stage, trees: $("trees"), bolts: $("bolts"), flash: $("flash"), spores: $("spores") });
+const { thunder, buzz, boom, bolt, flash, shake, spores, later } = fx;
+const SKY = 0.85;   // how much of Shelf's screen the sky covers
+
+let ended = false;
+function done() {
+  if (ended) return;
+  ended = true;
+  parent.postMessage("shelf:overlay-done", "*");
+}
+function finish(after) {  // hold the title card, fade everything out, then end
+  later(() => { $("all").classList.add("out"); later(done, 650); }, after);
+}
+const show = (n, to, ms) => n.animate([{ opacity: getComputedStyle(n).opacity }, { opacity: to }], { duration: ms, fill: "forwards" });
+
+function fillCard(d) {
+  const kind = d.kind === "playlist" ? "playlist" : "album";
+  card.replaceChildren(el("div", { class: "kicker", text: `from the other side · ${kind}` }), logo(d.title),
+                       el("div", { class: "sub", text: d.subtitle || "" }));
+}
+function storm(upsideAfter) {
+  stage.className = "w-storm";
+  show(bg, SKY, 700); show($("trees"), 1, 800);
+  thunder(.25, .1, 4); later(() => flash(.12, BLUE), 300);
+  later(() => { bolt(false, BLUE); flash(.3, BLUE); thunder(.45, .2, 4); }, 1300);
+  if (!upsideAfter) {
+    later(() => { bolt(true, BLUE); flash(.95); shake(6); thunder(1, 0, 5); }, 2400);
+    later(() => show(card, 1, 700), 2700);
+    finish(2700 + 700 + 1500);
+    return;
+  }
+  later(() => { bolt(true, BLUE); flash(1); shake(9); thunder(1.2, 0, 5); boom(); }, 2400);
+  later(() => { stage.className = "w-upside"; rot.style.transform = "rotate(180deg)"; spores(true); }, 2520);
+  later(() => { bolt(false, RED); flash(.25, RED); }, 3200);
+  later(() => show(card, 1, 700), 3000);
+  finish(3000 + 700 + 1500);
+}
+function flip() {
+  // Shelf's own screen seems to flicker: a dark layer over it, on and off.
+  const hum = buzz(2.2), steps = [0, .85, 0, .4, .85, 0, .7, .1, .85, .3, .85];
+  steps.forEach((o, i) => later(() => {
+    $("dark").style.opacity = o;
+    if (hum) hum.gain.value = o > .5 ? .12 : 0;
+  }, 150 + i * 160));
+  later(() => {
+    boom(); stage.className = "w-upside";
+    show(bg, SKY, 400); show($("dark"), 0, 600); show($("trees"), 1, 400);
+    rot.style.transition = "transform 1.5s cubic-bezier(.6,0,.2,1)"; rot.style.transform = "rotate(180deg)";
+  }, 1950);
+  later(() => spores(true), 2800);
+  later(() => show(card, 1, 700), 3400);
+  finish(3400 + 700 + 1500);
+}
+function gently() {  // reduced motion: no flashing, shaking or turning, only the title card
+  bg.style.opacity = 0;
+  show(card, 1, 600);
+  finish(600 + 1500);
+}
+
+fetch(`${API}/now`, { credentials: "same-origin" })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => {
+    if (!d.kind) return done();
+    fx.setSound(d.sounds !== false);
+    fx.sizeLayers();
+    fillCard(d);
+    if (calm) gently();
+    else if (d.effect === "Storm") storm(false);
+    else if (d.effect === "Flip") flip();
+    else storm(true);
+    later(done, 12000);   // whatever happens, it's over by then
+  })
+  .catch(() => done());
+</script>
+</body>
+</html>

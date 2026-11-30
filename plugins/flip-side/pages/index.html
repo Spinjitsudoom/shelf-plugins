@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Flip Side</title>
+<style>
+  /* Drop a font file at pages/title.woff2 to use it for the title; otherwise a serif from the system. */
+  @font-face { font-family: "FlipTitle"; src: url("title.woff2") format("woff2"), local("ITC Benguiat"), local("Benguiat"); font-display: swap; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #f2e9e9; overflow: hidden;
+               font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; }
+
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  .rot { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  .bg { position: absolute; inset: 0; transition: background 1.2s; }
+  svg.layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #trees path { transition: fill 1.2s; }
+  #spores { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2s; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+
+  /* worlds */
+  .w-storm .bg { background: radial-gradient(120% 80% at 50% 0%, #1a2238 0%, #070a12 60%, #030407 100%); }
+  .w-storm #trees path { fill: #020306; }
+  .w-plain .bg { background: #1c1c20; }
+  .w-plain #trees path { fill: #26262b; }
+  .w-upside .bg { background: radial-gradient(120% 80% at 50% 100%, #3a0509 0%, #14020a 55%, #050103 100%); }
+  .w-upside #trees path { fill: #070102; }
+  .w-upside #trees { filter: drop-shadow(0 0 6px rgba(255,30,40,.55)); }
+
+  .ui { position: absolute; inset: 0; overflow-y: auto; padding: max(28px, env(safe-area-inset-top)) 18px 40px; opacity: 0; }
+  .col { max-width: 520px; margin: 0 auto; }
+
+  /* the plain screen before the flip */
+  #plain .col { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 12vh; }
+  #plain img, #plain .noimg { width: 190px; height: 190px; border-radius: 10px; object-fit: cover; background: #33333a; }
+  #plain h1 { font-size: 22px; margin: 16px 0 2px; }
+  #plain p { margin: 0; opacity: .65; }
+
+  /* the reveal */
+  .kicker { font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: #ff8a8a; opacity: .85; text-align: center; }
+  .logo { font-family: "FlipTitle", Georgia, "Times New Roman", serif; font-weight: 700; text-transform: uppercase;
+          text-align: center; line-height: 1.05; margin: 10px 0 6px; letter-spacing: .03em;
+          color: transparent; -webkit-text-stroke: 1.4px #ff3a3a;
+          text-shadow: 0 0 6px rgba(255,40,40,.85), 0 0 24px rgba(200,0,0,.7); }
+  .logo .big { font-size: 1.38em; vertical-align: -0.12em; }
+  .logo .mid { border-top: 2px solid #ff3a3a; border-bottom: 2px solid #ff3a3a; padding: 0 .06em;
+               box-decoration-break: clone; -webkit-box-decoration-break: clone;
+               box-shadow: 0 -6px 10px -8px rgba(255,40,40,.9), 0 6px 10px -8px rgba(255,40,40,.9); }
+  .sub { text-align: center; opacity: .8; margin-bottom: 16px; }
+  .cover { display: block; width: min(220px, 60vw); aspect-ratio: 1; object-fit: cover; margin: 0 auto 18px;
+           border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,60,60,.5), 0 0 28px rgba(255,30,30,.45); }
+  ol.songs { list-style: none; padding: 0; margin: 0; }
+  ol.songs li { display: flex; gap: 12px; align-items: baseline; padding: 8px 4px;
+                border-bottom: 1px solid rgba(255,60,60,.16); opacity: 0; }
+  ol.songs .n { width: 20px; text-align: right; color: #ff5a5a; font-size: 12px; flex: none; }
+  ol.songs .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  ol.songs .d { opacity: .55; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .more, .note { text-align: center; opacity: .7; margin: 12px 0 0; font-size: 13px; }
+  .controls { margin-top: 26px; text-align: center; opacity: 0; }
+  .controls .label { font-size: 12px; opacity: .7; margin: 14px 0 8px; }
+  .pill { background: transparent; color: #ffb3b3; border: 1px solid rgba(255,64,64,.55); border-radius: 99px;
+          padding: 6px 13px; margin: 3px; cursor: pointer; font-size: 13px; }
+  .pill:hover { background: rgba(255,40,40,.12); }
+  .pill.on { background: #ff3a3a; color: #1a0003; border-color: #ff3a3a; box-shadow: 0 0 12px rgba(255,40,40,.6); }
+  .msg { text-align: center; margin-top: 30vh; opacity: .8; }
+  #tapsound { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; display: none;
+              background: rgba(10,0,2,.85); }
+  #reveal .col > .more, #reveal .col > .note { opacity: 0; }
+
+  .spore { position: absolute; border-radius: 50%; background: rgba(255,225,225,.75);
+           box-shadow: 0 0 4px rgba(255,180,180,.8); animation: drift linear infinite; }
+  @keyframes drift {
+    from { transform: translate(0, 0); opacity: 0; }
+    15% { opacity: .9; } 85% { opacity: .9; }
+    to { transform: translate(var(--dx), -160px); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spore { animation: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="rot" id="rot">
+    <div class="bg" id="bg"></div>
+    <svg class="layer" id="trees"><path/></svg>
+    <svg class="layer" id="bolts"></svg>
+    <div class="ui" id="plain"><div class="col"></div></div>
+    <div class="ui" id="reveal"><div class="col"></div></div>
+  </div>
+</div>
+<div id="spores"></div>
+<div id="flash"></div>
+<button class="pill" id="tapsound">🔊 Tap for sound</button>
+
+<script type="module">
+import { EFFECTS, BLUE, RED, calm, rnd, el, logo, createEffects } from "./effects.js";
+
+const API = "/api/plugins/flip-side";
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), rot = $("rot"), plain = $("plain"), reveal = $("reveal");
+const fx = createEffects({ stage, trees: $("trees"), bolts: $("bolts"), flash: $("flash"), spores: $("spores") });
+const { thunder, buzz, boom, bolt, flash, shake, spores, later } = fx;
+let data = null, soundOn = true;
+
+function mmss(s) { if (!s && s !== 0) return ""; s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function fadeIn(n, ms = 800) { n.style.opacity = 1; n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms }); }
+
+// ---------- what's shown ----------
+function fillPlain(d) {
+  const col = plain.firstElementChild; col.replaceChildren();
+  col.append(d.covers && d.covers[0] ? el("img", { src: d.covers[0], alt: "" }) : el("div", { class: "noimg" }),
+             el("h1", { text: d.title || "" }), el("p", { text: d.subtitle || "" }));
+}
+function fillReveal(d) {
+  const col = reveal.firstElementChild; col.replaceChildren();
+  const kind = d.kind === "playlist" ? "playlist" : "album";
+  col.append(el("div", { class: "kicker", text: d.kind ? `from the other side · ${kind}` : "preview" }), logo(d.title),
+             el("div", { class: "sub", text: d.subtitle || "" }));
+  if (d.covers && d.covers[0]) {
+    const img = el("img", { class: "cover", src: d.covers[0], alt: "" });
+    img.addEventListener("error", () => img.remove());
+    col.append(img);
+  }
+  const songs = (d.songs || []).slice(0, 10), list = el("ol", { class: "songs" });
+  songs.forEach((s, i) => list.append(el("li", {}, el("span", { class: "n", text: i + 1 }),
+    el("span", { class: "t", text: s.title || "" }), el("span", { class: "d", text: mmss(s.duration) }))));
+  if (songs.length) col.append(list);
+  const rest = (d.count || 0) - songs.length;
+  if (songs.length && rest > 0) col.append(el("p", { class: "more", text: `and ${rest} more` }));
+  if (d.kind === "playlist") col.append(el("p", { class: "note", text: "Press play on the playlist." }));
+  col.append(controls(d));
+}
+function controls(d) {
+  const box = el("div", { class: "controls" });
+  box.append(el("button", { class: "pill", text: "▶ Again", onclick: () => run(d.effect) }));
+  if (d.kind) {
+    const what = d.kind === "playlist" ? "playlist" : "album";
+    box.append(el("div", { class: "label", text: `Use for this ${what}:` }));
+    for (const [label, value] of [...EFFECTS.map((e) => [e, e]), ["My default", null]]) {
+      const on = value === null ? !d.own : d.own && d.effect === value;
+      box.append(el("button", { class: "pill" + (on ? " on" : ""), text: label, onclick: () => choose(value) }));
+    }
+  } else {
+    box.append(el("div", { class: "label", text: "Preview:" }));
+    for (const e of EFFECTS) box.append(el("button", { class: "pill" + (e === d.effect ? " on" : ""), text: e, onclick: () => run(e) }));
+    box.append(el("p", { class: "note", text: `Your effect is ${d.effect}. Change it in Settings → Plugins.` }));
+  }
+  return box;
+}
+async function choose(effect) {
+  try {
+    const r = await fetch(`${API}/effect`, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: data.kind, id: data.id, effect }) });
+    const out = await r.json();
+    if (out.error) throw new Error(out.error);
+    data = { ...data, effect: out.effect, own: effect !== null };
+    run(data.effect);
+  } catch (e) { console.warn("Couldn't save the effect", e); }
+}
+function showList(step, flashes, color) {
+  reveal.querySelectorAll("li, .col > .more, .col > .note, .controls").forEach((n, i) => later(() => {
+    n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 400, fill: "forwards" });
+    if (flashes && i % 2 === 0 && i < 10) flash(.16, color);
+  }, calm ? 0 : i * step));
+}
+
+// ---------- running an effect ----------
+function reset(world) {
+  fx.clearLater();
+  document.querySelectorAll("*").forEach((n) => n.getAnimations && n.getAnimations().forEach((a) => a.cancel()));
+  $("bolts").replaceChildren();
+  rot.style.transition = "none"; rot.style.transform = "none"; reveal.style.transform = "none";
+  reveal.style.opacity = 0; plain.style.opacity = 0; $("bg").style.filter = "";
+  spores(false); stage.className = world;
+  fillReveal(data); fillPlain(data);
+}
+function ambient(color) {
+  let n = 0;
+  const tick = () => {
+    if (Math.random() < .6) bolt(false, color);
+    flash(rnd(.06, .18), color); if (n++ < 3) thunder(.15, rnd(.4, 1.2), 3);
+    later(tick, rnd(4000, 9000));
+  };
+  later(tick, rnd(3000, 4500));
+}
+function run(effect) {
+  if (!EFFECTS.includes(effect)) effect = "Storm then flip";
+  const upside = effect !== "Storm";
+  if (calm) {  // no flashing, shaking or turning: the world, then a fade
+    reset(upside ? "w-upside" : "w-storm"); if (upside) spores(true);
+    fadeIn(reveal, 900); showList(0); return;
+  }
+  if (effect === "Storm") {
+    reset("w-storm");
+    thunder(.25, .1, 4); later(() => flash(.12, BLUE), 300);
+    later(() => { flash(.2, BLUE); thunder(.35, .3, 4); }, 1500);
+    later(() => { bolt(true, BLUE); flash(.95); shake(6); thunder(1, 0, 5); fadeIn(reveal, 900); }, 2700);
+    later(() => showList(380, true, BLUE), 3300);
+    later(() => ambient(BLUE), 6000);
+  } else if (effect === "Flip") {
+    reset("w-plain"); plain.style.opacity = 1;
+    const hum = buzz(2.2), steps = [1, .1, 1, .6, .05, 1, .2, .9, .05, .7, 0];
+    steps.forEach((o, i) => later(() => {
+      plain.style.opacity = o; $("bg").style.filter = `brightness(${.3 + o * .7})`;
+      if (hum) hum.gain.value = o > .5 ? .12 : 0;
+    }, 250 + i * 160));
+    later(() => {
+      $("bg").style.filter = ""; boom(); stage.className = "w-upside";
+      rot.style.transition = "transform 1.5s cubic-bezier(.6,0,.2,1)"; rot.style.transform = "rotate(180deg)";
+    }, 2100);
+    later(() => spores(true), 3000);
+    later(() => fadeIn(reveal, 700), 3700);
+    later(() => reveal.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(180deg)" }],
+      { duration: 1100, easing: "cubic-bezier(.5,0,.2,1.2)", fill: "forwards" }), 4700);
+    later(() => showList(260, false), 5600);
+  } else {
+    reset("w-storm");
+    thunder(.25, .1, 4); later(() => flash(.12, BLUE), 300);
+    later(() => { bolt(false, BLUE); flash(.3, BLUE); thunder(.45, .2, 4); }, 1400);
+    later(() => { bolt(true, BLUE); flash(1); shake(9); thunder(1.2, 0, 5); boom(); }, 2600);
+    later(() => { stage.className = "w-upside"; rot.style.transform = "rotate(180deg)"; reveal.style.transform = "rotate(180deg)"; spores(true); }, 2720);
+    later(() => fadeIn(reveal, 900), 3200);
+    later(() => { bolt(false, RED); flash(.25, RED); thunder(.3, .2, 3); }, 3700);
+    later(() => showList(360, true, RED), 4000);
+    later(() => ambient(RED), 6500);
+  }
+  // Browsers may hold sound back until the page is tapped: offer a tap, and replay with sound.
+  later(() => { $("tapsound").style.display = soundOn && !fx.soundRunning() ? "block" : "none"; }, 400);
+}
+$("tapsound").addEventListener("click", () => { fx.audio(); $("tapsound").style.display = "none"; run(data.effect); });
+
+// ---------- start ----------
+const SAMPLE = { kind: null, title: "The Flip Side", subtitle: "Open an album's or playlist's menu → Play with the effect.",
+                 covers: [], songs: [], count: 0 };
+fx.sizeLayers(); addEventListener("resize", fx.sizeLayers);
+fetch(`${API}/now`, { credentials: "same-origin" })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => {
+    soundOn = d.sounds !== false; fx.setSound(soundOn);
+    data = d.kind ? d : { ...SAMPLE, effect: d.effect, sounds: d.sounds };
+    run(data.effect);
+  })
+  .catch(() => {
+    stage.className = "w-storm";
+    reveal.firstElementChild.replaceChildren(el("p", { class: "msg", text: "Couldn't reach The Flip Side. Is it turned on in Settings → Plugins?" }));
+    reveal.style.opacity = 1;
+  });
+</script>
+</body>
+</html>
