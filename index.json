@@ -32,6 +32,37 @@
       "official": true
     },
     {
+      "id": "flip-side",
+      "versions": [
+        {
+          "version": "0.2.0",
+          "toolkit": ">=1.0, <2",
+          "url": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/zips/flip-side-0.2.0.zip",
+          "sha256": "afc487fc47a6deaae95da2f422c949349fa2d52d6c61c3af4df74e707edd82c9",
+          "size": 64254,
+          "published": "2026-11-30"
+        }
+      ],
+      "name": "The Flip Side",
+      "author": "Spinjitsudoom",
+      "summary": "Open an album or playlist with thunder, lightning and an upside-down flip.",
+      "what_it_uses": "The album or playlist you open it on. Nothing leaves your server.",
+      "homepage": "",
+      "tags": [
+        "effects",
+        "fun",
+        "playlists"
+      ],
+      "settings": [
+        "Your effect",
+        "Thunder and effect sounds"
+      ],
+      "server_settings": [],
+      "icon": "https://raw.githubusercontent.com/Spinjitsudoom/shelf-plugins/main/icons/flip-side-0.2.0.png",
+      "author_avatar": "https://github.com/Spinjitsudoom.png",
+      "official": true
+    },
+    {
       "id": "lyrics-ovh",
       "versions": [
         {
